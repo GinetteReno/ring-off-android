@@ -39,8 +39,6 @@ Video, clips and battery work straight away. Three extras live on the server:
 
 There's no Google push in here, so the app keeps a quiet connection open to the relay and shows alerts as they arrive. The price: a little battery (more on mobile data), a small permanent notification, and an alert that fires while your phone is offline is gone for good. Android may also nap the connection unless you let the app skip battery optimisation. It asks.
 
-The relay still wants an Apple push key to start, even if nobody in the house owns an iPhone. That's on the list.
-
 ## Build it yourself
 
 You need [JDK 17](https://adoptium.net/temurin/releases/?version=17) and the Android SDK ([Android Studio](https://developer.android.com/studio) brings one). Then:
