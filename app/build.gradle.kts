@@ -20,8 +20,8 @@ android {
         applicationId = "io.github.ginettereno.ringoff"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.media3.datasource.okhttp)
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
 }

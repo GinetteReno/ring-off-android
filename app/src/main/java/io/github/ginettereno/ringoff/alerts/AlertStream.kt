@@ -4,13 +4,18 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One alert from the relay's /v1/alerts stream, worded as the iPhone shows it. */
+/**
+ * One alert from the relay, worded as the iPhone shows it, from the /v1/alerts
+ * stream or from Google push.
+ */
 @Serializable
 internal data class RelayAlert(
     val title: String,
     val body: String,
     /** Ring Off's id of the camera the alert is about, when there is one. */
     @SerialName("camera_id") val cameraId: String? = null,
+    /** The relay's name for this alert, the same whichever way it arrives. */
+    val id: String? = null,
 ) {
     val isDoorbell: Boolean get() = title == "Doorbell"
 
@@ -19,6 +24,13 @@ internal data class RelayAlert(
 
         fun parse(data: String): RelayAlert? = runCatching { json.decodeFromString(serializer(), data) }
             .getOrNull()?.takeIf { it.title.isNotBlank() && it.body.isNotBlank() }
+
+        /** From a Google push data message, which carries the same fields as strings. */
+        fun fromData(data: Map<String, String>): RelayAlert? {
+            val title = data["title"]?.takeIf { it.isNotBlank() } ?: return null
+            val body = data["body"]?.takeIf { it.isNotBlank() } ?: return null
+            return RelayAlert(title, body, data["camera_id"]?.takeIf { it.isNotBlank() }, data["id"]?.takeIf { it.isNotBlank() })
+        }
     }
 }
 

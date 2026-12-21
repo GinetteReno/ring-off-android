@@ -10,7 +10,6 @@ import io.github.ginettereno.ringoff.model.CameraStatus
 import io.github.ginettereno.ringoff.model.RingCamera
 import io.github.ginettereno.ringoff.model.RingJson
 import io.github.ginettereno.ringoff.model.RingRecording
-import io.github.ginettereno.ringoff.model.RingRecordingSettings
 import io.github.ginettereno.ringoff.model.RingSnapshot
 import java.io.IOException
 import java.io.OutputStream
@@ -151,7 +150,6 @@ class RingApi(context: Context, val baseUrl: HttpUrl) {
         }
     }
 
-    suspend fun recordingSettings(): RingRecordingSettings = RingRecordingSettings.from(getJson("api", "settings"))
 
     fun recordingUrl(clip: RingRecording): HttpUrl = url("recordings", "files", clip.deviceId, clip.filename)
 

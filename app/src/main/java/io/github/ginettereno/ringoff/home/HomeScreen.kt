@@ -234,7 +234,7 @@ fun HomeScreen(
                     }
                 }
 
-                item(key = "events") { EventsHeader(recordings, library.retentionDays, filter, onFilterChange, row) }
+                item(key = "events") { EventsHeader(recordings, filter, onFilterChange, row) }
                 library.deletionProgress?.let { progress -> item(key = "deleting") { DeletionProgressRow(progress, row) } }
                 library.deletionError?.let { error -> item(key = "deletion-error") { InlineError(error, row) } }
                 val recordingError = library.recordingError

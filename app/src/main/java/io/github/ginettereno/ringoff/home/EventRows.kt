@@ -75,12 +75,11 @@ enum class EventFilter(val label: String, val kind: String?) {
     fun includes(clip: RingRecording) = kind == null || clip.kind == kind
 }
 
-/** The heading, the filter and the storage summary above the clips. */
+/** The heading and the filter above the clips. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsHeader(
     recordings: List<RingRecording>,
-    retentionDays: Int?,
     filter: EventFilter,
     onFilterChange: (EventFilter) -> Unit,
     modifier: Modifier = Modifier,
@@ -100,23 +99,6 @@ fun EventsHeader(
                     onClick = { onFilterChange(option) },
                     shape = SegmentedButtonDefaults.itemShape(index, EventFilter.entries.size),
                 ) { Text(option.label) }
-            }
-        }
-        // The whole list, whatever the filter shows, and how long Ring Off keeps it.
-        Column(Modifier.semantics(mergeDescendants = true) {}) {
-            val bytes = recordings.sumOf { it.size.coerceAtLeast(0) }
-            Text(
-                Formats.count(recordings.size, "clip") + " · " + Formats.bytes(bytes) + " on your Ring Off server",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (retentionDays != null) {
-                Text(
-                    if (retentionDays > 0) "Clips older than ${Formats.count(retentionDays, "day")} are removed automatically."
-                    else "Ring Off keeps clips until you delete them.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

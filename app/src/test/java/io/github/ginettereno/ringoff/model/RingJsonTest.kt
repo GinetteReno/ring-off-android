@@ -125,16 +125,6 @@ class RingJsonTest {
     }
 
     @Test
-    fun settingsReadRetentionOnly() {
-        assertEquals(30, RingRecordingSettings.from(json("""{"record_duration": 60, "retention_days": 30, "notify_url": "x"}""")).retentionDays)
-        assertEquals(0, RingRecordingSettings.from(json("""{"retention_days": 0}""")).retentionDays)
-        assertNull(RingRecordingSettings.from(json("""{"record_duration": 60}""")).retentionDays)
-        assertNull(RingRecordingSettings.from(json("""{"retention_days": null}""")).retentionDays)
-        assertNull(RingRecordingSettings.from(json("""{"retention_days": "forever"}""")).retentionDays)
-        assertNull(RingRecordingSettings.from(json("""[]""")).retentionDays)
-    }
-
-    @Test
     fun authStatus() {
         val status = RingJson.authStatus(json("""{"auth_required": true, "authenticated": false}"""))
         assertTrue(status.authRequired)

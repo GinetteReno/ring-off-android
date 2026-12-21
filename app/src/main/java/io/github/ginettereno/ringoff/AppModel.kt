@@ -118,6 +118,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         needsPassword = current.passwordProtected
         errorMessage = null
         viewModelScope.launch {
+            // Google push ends with the session, so the relay hears of it first.
+            runCatching { Alerts.signedOut(app, current.api) }
             // logout() forgets the session even when the server can't be reached.
             runCatching { current.api.logout() }
         }

@@ -1,12 +1,9 @@
 package io.github.ginettereno.ringoff.alerts
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
@@ -14,8 +11,6 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import io.github.ginettereno.ringoff.R
 import io.github.ginettereno.ringoff.net.RingApi
 import io.github.ginettereno.ringoff.net.SessionStore
@@ -31,7 +26,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
 private const val TAG = "RingOffAlerts"
@@ -52,6 +46,7 @@ class AlertsService : Service() {
     @Volatile private var call: Call? = null
     @Volatile private var network: Network? = null
     @Volatile private var sessionInUse: String? = null
+    @Volatile private var listening = false
 
     private val networks = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -76,7 +71,8 @@ class AlertsService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Alerts.isEnabled(this)) {
+        // Google push brings alerts now; the stream would only repeat them.
+        if (!Alerts.isEnabled(this) || GooglePush.isActive(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -98,7 +94,11 @@ class AlertsService : Service() {
             listener = scope.launch { listen() }
         } else if (intent?.action == RECONNECT) {
             // Only a new session needs a new connection; the app asks on every sign-in.
-            if (savedSession() != sessionInUse) call?.cancel()
+            if (savedSession() != sessionInUse) {
+                call?.cancel()
+            } else if (listening) {
+                Alerts.publish(AlertsStatus.Listening)
+            }
             networkChanged.trySend(Unit)
         }
         return START_STICKY
@@ -176,19 +176,21 @@ class AlertsService : Service() {
                     !response.isSuccessful -> return Ended.Dropped("HTTP ${response.code}", false)
                 }
                 open = true
+                listening = true
                 update(AlertsStatus.Listening)
                 val parser = EventStreamParser()
                 val source = response.body.source()
                 while (true) {
                     val line = source.readUtf8Line() ?: return Ended.Dropped("closed by the relay", true)
                     val event = parser.line(line) ?: continue
-                    if (event.type == "alert") RelayAlert.parse(event.data)?.let(::post)
+                    if (event.type == "alert") RelayAlert.parse(event.data)?.let { AlertNotifications.post(this, it) }
                 }
             }
         } catch (e: IOException) {
             return Ended.Dropped(e.javaClass.simpleName, open)
         } finally {
             this.call = null
+            listening = false
         }
     }
 
@@ -196,7 +198,7 @@ class AlertsService : Service() {
         RingApi.saved(this)?.let { SessionStore(this).session(it.address)?.first }
 
     private fun update(status: AlertsStatus) {
-        if (Alerts.status(this).value == status) return
+        if (Alerts.status(this).value == status || GooglePush.isActive(this)) return
         Alerts.publish(status)
         val text = when (status) {
             AlertsStatus.Listening -> "Listening for alerts"
@@ -204,27 +206,6 @@ class AlertsService : Service() {
             else -> "Connecting…"
         }
         show(ONGOING, ongoing(text))
-    }
-
-    private fun post(alert: RelayAlert) {
-        Log.i(TAG, "Alert: ${alert.title}")
-        val launch = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return
-        val open = Intent(Intent.ACTION_MAIN)
-            .setComponent(launch)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .apply { alert.cameraId?.let { putExtra(Alerts.EXTRA_CAMERA_ID, it) } }
-        val id = nextId.incrementAndGet()
-        val notification = NotificationCompat.Builder(this, if (alert.isDoorbell) Alerts.CHANNEL_DOORBELL else Alerts.CHANNEL_ALERTS)
-            .setSmallIcon(R.drawable.ic_alert)
-            .setContentTitle(alert.title)
-            .setContentText(alert.body)
-            .setPriority(if (alert.isDoorbell) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
-            .setWhen(System.currentTimeMillis())
-            .setShowWhen(true)
-            .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(this, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .build()
-        show(id, notification)
     }
 
     private fun ongoing(text: String): Notification {
@@ -243,15 +224,7 @@ class AlertsService : Service() {
             .build()
     }
 
-    /** Posts a notification if Android lets the app; without permission it would be dropped anyway. */
-    @SuppressLint("MissingPermission")
-    private fun show(id: Int, notification: Notification) {
-        if (Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        ) {
-            NotificationManagerCompat.from(this).notify(id, notification)
-        }
-    }
+    private fun show(id: Int, notification: Notification) = AlertNotifications.show(this, id, notification)
 
     internal companion object {
         /** Reconnect now, for example with a new session after signing in again. */
@@ -261,6 +234,5 @@ class AlertsService : Service() {
         private const val STOPPED = 2
         private const val FIRST_RETRY = 2_000L
         private const val LAST_RETRY = 5 * 60_000L
-        private val nextId = AtomicInteger((System.currentTimeMillis() / 1000 % 1_000_000).toInt() + 100)
     }
 }

@@ -37,15 +37,16 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.ginettereno.ringoff.net.RingApi
 
 /**
- * The Alerts row in Settings: the switch, what alerts are doing, and what Android
- * needs from the person for them to work (notifications, and running in the
- * background without battery optimisation).
+ * The Alerts row in Settings: the switch, which way alerts come and how that is
+ * going, and what Android needs from the person for them to work (notifications,
+ * and for the stream, running in the background without battery optimisation).
  */
 @Composable
 fun AlertsSetting(api: RingApi) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(Alerts.isEnabled(context)) }
     val status by Alerts.status(context).collectAsState()
+    val pushNote by Alerts.pushNote.collectAsState()
     var notifications by remember { mutableStateOf(notificationsAllowed(context)) }
     var notificationsRefused by remember { mutableStateOf(false) }
     var batteryExempt by remember { mutableStateOf(batteryExempt(context)) }
@@ -90,13 +91,17 @@ fun AlertsSetting(api: RingApi) {
             trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
             modifier = Modifier.toggleable(enabled, role = Role.Switch) { turn(it) },
         )
+        if (enabled && pushNote != null) {
+            ListItem(headlineContent = { Text(pushNote!!, style = MaterialTheme.typography.bodyMedium) })
+        }
         if ((enabled || notificationsRefused) && !notifications) {
             ListItem(
                 headlineContent = { Text("Allow Ring Off notifications in Android settings.") },
                 trailingContent = { TextButton(onClick = { openNotificationSettings(context) }) { Text("Open settings") } },
             )
         }
-        if (enabled && !batteryExempt) {
+        // Google push wakes the phone itself; only the stream needs to stay awake.
+        if (enabled && !batteryExempt && status != AlertsStatus.Push) {
             ListItem(
                 headlineContent = { Text("Android may hold alerts back while the phone is idle.") },
                 trailingContent = { TextButton(onClick = { explainBattery = true }) { Text("Keep on time") } },

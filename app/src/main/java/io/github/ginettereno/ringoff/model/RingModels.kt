@@ -19,7 +19,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
 
 @Immutable
 @Serializable
@@ -93,21 +92,6 @@ data class RingRecording(
     val id: String get() = "$deviceId/$filename"
     val isDoorbell: Boolean get() = kind == "ding"
     val eventTitle: String get() = if (isDoorbell) "Doorbell ring" else "Motion detected"
-}
-
-/**
- * The part of Ring Off's settings the app reads. The app never writes settings:
- * Ring Off replaces all of them at once on save.
- */
-@Immutable
-data class RingRecordingSettings(
-    /** Ring Off removes clips older than this many days; 0 keeps them. */
-    val retentionDays: Int?,
-) {
-    companion object {
-        fun from(element: JsonElement): RingRecordingSettings =
-            RingRecordingSettings((element as? JsonObject)?.get("retention_days")?.let { (it as? JsonPrimitive)?.intOrNull })
-    }
 }
 
 class RingSnapshot(

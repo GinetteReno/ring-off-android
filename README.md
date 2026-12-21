@@ -10,7 +10,7 @@ The Android sibling of [Ring Off for iPhone](https://github.com/GinetteReno/ring
 - Clips: watch, swipe to delete, hold to save to your phone
 - Battery and Wi-Fi, with an honest "updated 2 hrs ago"
 
-No Google services, no accounts, no tracking. It talks to your server and nothing else.
+No accounts, no tracking. It talks to your server and nothing else, unless whoever runs the server switches on Google push (see Alerts).
 
 ## Fair warning
 
@@ -37,7 +37,13 @@ Video, clips and battery work straight away. Three extras live on the server:
 
 ## Alerts
 
-There's no Google push in here, so the app keeps a quiet connection open to the relay and shows alerts as they arrive. The price: a little battery (more on mobile data), a small permanent notification, and an alert that fires while your phone is offline is gone for good. Android may also nap the connection unless you let the app skip battery optimisation. It asks.
+Out of the box the app keeps a quiet connection open to the relay and shows alerts as they arrive. The price: a little battery (more on mobile data), a small permanent notification, and an alert that fires while your phone is offline is gone for good. Android may also nap the connection unless you let the app skip battery optimisation. It asks.
+
+Want the ordinary kind of push instead? Whoever runs the server can [switch on Google push](https://github.com/GinetteReno/ring-off-iphone/tree/main/relay#google-push-for-android-optional) with a free Firebase project of their own. Phones notice by themselves. No permanent notification, next to no battery, and an alert waits up to an hour for a phone that's offline.
+
+The catch: in that mode the alert text passes through Google, and your phone needs Google Play services. The app carries Google's messaging library for this. It stays asleep unless your server offers Google push and you have alerts on.
+
+Google push is new and so far unproven. Nobody has run it against a real Firebase project yet.
 
 ## Build it yourself
 

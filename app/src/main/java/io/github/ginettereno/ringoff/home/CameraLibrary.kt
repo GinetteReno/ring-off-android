@@ -67,8 +67,6 @@ class CameraLibrary(
     var deletionError by mutableStateOf<String?>(null); private set
     /** Set while several clips are being deleted. */
     var deletionProgress by mutableStateOf<DeletionProgress?>(null); private set
-    /** Days Ring Off keeps clips; null until its settings have been read. */
-    var retentionDays by mutableStateOf<Int?>(null); private set
     var loadedCameras by mutableStateOf(false); private set
     var loadedRecordings by mutableStateOf(false); private set
     /** Changes each time the camera list is read, for an alert waiting to open a camera. */
@@ -103,7 +101,6 @@ class CameraLibrary(
     /** Pull to refresh: cameras, previews, readings and events. */
     suspend fun refreshAll() = coroutineScope {
         deletionError = null
-        launch { refreshRecordingSettings() }
         launch { refreshCameras() }
         refreshRecordings()
     }
@@ -300,12 +297,6 @@ class CameraLibrary(
             recordingError = e.userMessage()
         }
         loadedRecordings = true
-    }
-
-    /** Keeps the last value when the settings can't be read. Never writes them. */
-    suspend fun refreshRecordingSettings() {
-        val settings = try { api.recordingSettings() } catch (e: CancellationException) { throw e } catch (_: Exception) { return }
-        retentionDays = settings.retentionDays
     }
 
     /**

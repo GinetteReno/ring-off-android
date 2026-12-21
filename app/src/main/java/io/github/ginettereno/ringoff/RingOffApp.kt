@@ -56,7 +56,6 @@ private fun SessionScreens(model: AppModel, library: CameraLibrary) {
         }
         coroutineScope {
             launch { library.refreshCameraList() }
-            launch { library.refreshRecordingSettings() }
             library.refreshRecordings()
         }
     }
