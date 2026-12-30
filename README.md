@@ -14,7 +14,7 @@ No accounts, no tracking. It talks to your server and nothing else, unless whoev
 
 ## Fair warning
 
-This is 0.1. It has only ever run in an emulator, against a pretend doorbell. If it misbehaves on a real phone, that's news. Please open an issue.
+The app has only ever run in an emulator, against a pretend doorbell. If it misbehaves on a real phone, that's news. Please open an issue.
 
 ## Install
 

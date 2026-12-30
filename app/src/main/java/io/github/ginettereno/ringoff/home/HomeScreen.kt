@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -34,7 +33,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -44,7 +42,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,17 +103,11 @@ fun HomeScreen(
     }
     BackHandler(enabled = selecting) { setSelecting(false) }
 
-    // A phone on its side has no room for the large title or a full-width preview.
+    // Limit the preview height when the phone is on its side.
     val screenHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val shortScreen = screenHeight < 480.dp
     val previewWidth = if (shortScreen) screenHeight * (0.62f * 16f / 9f) else ContentWidth
-    // Its own state: the large bar's collapse offset would make the small bar's height negative.
-    val pinnedState = rememberTopAppBarState()
-    val scrollBehavior = if (shortScreen) {
-        TopAppBarDefaults.pinnedScrollBehavior(pinnedState)
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
-    }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarState)
     // One spinner for the whole screen until either half has loaded.
     val loading = !library.loadedCameras && !library.loadedRecordings
 
@@ -131,7 +122,9 @@ fun HomeScreen(
                     },
                 )
             } else {
-                val actions: @Composable RowScope.() -> Unit = {
+                TopAppBar(
+                    title = {},
+                    actions = {
                         IconButton(onClick = { onOpen(Presentation.Settings) }) {
                             Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                         }
@@ -144,12 +137,9 @@ fun HomeScreen(
                                 onDeleteAll = { confirmingAll = true },
                             )
                         }
-                }
-                if (shortScreen) {
-                    TopAppBar(title = { Text("Ring Off") }, actions = actions, scrollBehavior = scrollBehavior)
-                } else {
-                    LargeTopAppBar(title = { Text("Ring Off") }, actions = actions, scrollBehavior = scrollBehavior)
-                }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
             }
         },
         bottomBar = {
